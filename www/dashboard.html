@@ -6,311 +6,543 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="STEAP FRAP">
 <link rel="apple-touch-icon" href="icon-192.png">
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Dashboard CRM</title>
-
+    <title>Centro de Operaciones - STEAP FRAP</title>
     <meta name="theme-color" content="#000000">
     <link href="vendor/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="vendor/bootstrap-icons.css">
     <script src="vendor/html5-qrcode.min.js"></script>
-
-    <style>
-        :root { --cruz-red: #cc0000; --cruz-dark: #990000; }
-        body {
-            background-color: #f4f6f9;
-            font-family: system-ui, -apple-system, sans-serif;
-            -webkit-user-select: none; user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .bg-cruz { background-color: var(--cruz-red) !important; color: white; }
-        .navbar { padding-top: calc(0.5rem + var(--status-bar-height, 24px)) !important; }
-        .text-cruz { color: var(--cruz-red) !important; }
-        .btn-menu {
-            border: none; border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            transition: all 0.2s ease-in-out;
-            background: white;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-        }
-        .btn-menu:active { transform: scale(0.96); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
-        .icon-box { font-size: 3rem; margin-bottom: 8px; }
-        #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: none !important; }
-        #reader video { border-radius: 12px; object-fit: cover; }
-        .btn-control { background: #f2dc00; color: #0b1d33; border-radius: 10px; padding: 4px 10px; font-family: var(--titulo, sans-serif); letter-spacing: .03em; text-transform: uppercase; }
-        .btn-control:active { transform: scale(.96); }
-        .btn-vivo { background: #14599a; color: #fff; border: 1px solid #f2dc00; border-radius: 10px; padding: 4px 10px; font-family: var(--titulo, sans-serif); letter-spacing: .03em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; }
-        .btn-vivo:hover, .btn-vivo:active { color: #fff; background: #1a6fb5; }
-        .punto-vivo { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 0 rgba(255,77,77,.7); animation: pulsoVivo 1.8s infinite; }
-        @keyframes pulsoVivo { 70% { box-shadow: 0 0 0 7px rgba(255,77,77,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,77,0); } }
-        @media (prefers-reduced-motion: reduce) { .punto-vivo { animation: none; } }
-        .alerta-guardia { border-left: 6px solid #ff9800; border-radius: 12px; }
-    </style>
     <script src="offline-sync.js"></script>
     <script src="app-config.js"></script>
     <script src="local-core.js"></script>
     <script src="rastreo.js"></script>
-<link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="theme.css">
+    <style>
+        :root { --amarillo: #f2dc00; --azul: #1a6fb5; --azul2: #14599a; --sep: 14px; }
+        body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        /* ---------------- encabezado ---------------- */
+        .cabecera { position: relative; padding: calc(10px + var(--status-bar-height, 24px)) 16px 12px; background: linear-gradient(180deg, #000, #07111d); }
+        .cabecera::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--amarillo), var(--amarillo) 35%, var(--azul) 70%); }
+        .cab-fila { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .marca { display: flex; align-items: center; gap: 0; flex: 1 1 0; min-width: 0; text-decoration: none; order: 1; }
+        .marca img { height: 34px; width: auto; flex: 0 0 auto; }
+        .marca .ecg { flex: 1 1 auto; height: 30px; min-width: 40px; max-width: 360px; margin: 0 6px; }
+        .marca .ecg path { fill: none; stroke: var(--amarillo); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(242,220,0,.45)); }
+        .marca b { font-family: var(--titulo); font-weight: 800; font-size: 1.55rem; letter-spacing: .04em; color: var(--amarillo); flex: 0 0 auto; }
+        .iconos { display: flex; align-items: center; gap: 16px; order: 3; flex: 0 0 auto; }
+        .iconos a { color: #fff; font-size: 1.45rem; position: relative; line-height: 1; text-decoration: none; }
+        .iconos .badge { position: absolute; top: -6px; right: -10px; font-size: .65rem; }
+        .admin { display: none; gap: 8px; order: 2; }
+        .admin.ver { display: flex; }
+        .admin a { font-family: var(--titulo); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .95rem; text-decoration: none; border-radius: 10px; padding: 5px 11px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .btn-control { background: var(--amarillo); color: #0b1d33; }
+        .btn-vivo { background: var(--azul2); color: #fff; border: 1px solid var(--amarillo); }
+        .admin a:active { transform: scale(.96); }
+        .punto-vivo { width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 0 0 rgba(255,77,77,.7); animation: pulsoVivo 1.8s infinite; }
+        @keyframes pulsoVivo { 70% { box-shadow: 0 0 0 7px rgba(255,77,77,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,77,0); } }
+        @media (prefers-reduced-motion: reduce) { .punto-vivo { animation: none; } }
+
+        /* ---------------- tablero ---------------- */
+        .tablero { max-width: 1280px; margin: 0 auto; padding: 16px 16px calc(28px + var(--nav-bar-height, 0px)); display: grid; gap: var(--sep);
+            grid-template-columns: minmax(0, 1fr); grid-template-areas: "saludo" "avisos" "stats" "unidad" "acciones"; }
+        .saludo { grid-area: saludo; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .saludo > div:first-child { min-width: 0; }
+        .saludo h1 { font-family: var(--titulo); font-weight: 800; font-size: 1.9rem; line-height: 1; margin: 0 0 4px; text-transform: none; }
+        .saludo .sub { color: var(--mut); font-size: .9rem; }
+        .reloj { text-align: right; font-family: var(--titulo); line-height: 1; }
+        .reloj .hora { font-size: 2rem; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+        .reloj .fecha { font-size: .95rem; color: var(--mut); text-transform: capitalize; letter-spacing: .03em; }
+        .avisos { grid-area: avisos; display: flex; flex-direction: column; gap: 8px; }
+        .avisos:empty { display: none; }
+
+        .chip-guardia { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: .85rem; font-weight: 600;
+            background: rgba(255,255,255,.06); border: 1px solid var(--linea); color: var(--mut); }
+        .chip-guardia i { font-size: 1rem; }
+        .chip-guardia.activa { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.5); color: #b9f5cf; }
+        .chip-guardia .t { font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; color: #fff; }
+
+        .stats { grid-area: stats; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .stat { background: linear-gradient(160deg, var(--card), var(--card2)); border: 1px solid var(--linea); border-radius: 16px; padding: 12px 14px; position: relative; overflow: hidden; }
+        .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--azul)); }
+        .stat .et { font-family: var(--titulo); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .88rem; color: var(--mut); display: flex; align-items: center; gap: 6px; }
+        .stat .et i { color: var(--c, var(--azul)); }
+        .stat .num { font-family: var(--titulo); font-weight: 800; font-size: 2.3rem; line-height: 1.05; color: #fff; font-variant-numeric: tabular-nums; }
+        .stat .num small { font-size: 1rem; color: var(--mut); font-weight: 600; }
+        .stat .det { font-size: .78rem; color: var(--mut); }
+        .barra-meta { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); margin-top: 6px; overflow: hidden; }
+        .barra-meta span { display: block; height: 100%; background: var(--c); }
+
+        /* unidad */
+        .unidad { grid-area: unidad; background: linear-gradient(165deg, #10243a, var(--card2)); border: 1px solid rgba(242,220,0,.35); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+        .u-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .u-cab h2 { font-family: var(--titulo); font-weight: 700; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); margin: 0; }
+        .selector { display: flex; gap: 6px; }
+        .selector button { border: 1px solid var(--linea); background: transparent; color: var(--mut); border-radius: 9px; padding: 3px 10px; font-family: var(--titulo); font-weight: 700; font-size: .95rem; }
+        .selector button[aria-pressed="true"] { background: var(--amarillo); border-color: var(--amarillo); color: #0b1d33; }
+        .selector button:disabled:not([aria-pressed="true"]) { opacity: .4; }
+        .u-principal { display: flex; align-items: center; gap: 14px; }
+        .placa { font-family: var(--titulo); font-weight: 800; font-size: 3.4rem; line-height: 1; color: #0b1d33; background: var(--amarillo); border-radius: 14px; padding: 8px 16px 6px; min-width: 120px; text-align: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+        .u-estado { min-width: 0; }
+        .estado { display: inline-flex; align-items: center; gap: 6px; font-family: var(--titulo); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; font-size: .95rem; padding: 3px 10px; border-radius: 8px; }
+        .estado.libre { background: rgba(26,111,181,.25); color: #b7d8f6; }
+        .estado.servicio { background: rgba(255,77,77,.18); color: #ffb4b4; }
+        .u-estado .linea { color: var(--mut); font-size: .85rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .u-cuentas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cuenta { background: rgba(0,0,0,.25); border: 1px solid var(--linea); border-radius: 14px; padding: 10px 12px; }
+        .cuenta b { font-family: var(--titulo); font-weight: 800; font-size: 1.9rem; line-height: 1; display: block; color: #fff; font-variant-numeric: tabular-nums; }
+        .cuenta span { font-size: .78rem; color: var(--mut); display: block; margin-top: 4px; line-height: 1.3; }
+        .ubic { background: rgba(0,0,0,.25); border: 1px solid var(--linea); border-radius: 14px; padding: 12px; display: flex; gap: 12px; align-items: flex-start; }
+        .ubic > i { font-size: 1.5rem; color: var(--amarillo); line-height: 1; margin-top: 2px; }
+        .ubic .txt { flex: 1; min-width: 0; }
+        .ubic .et { font-family: var(--titulo); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .85rem; color: var(--mut); }
+        .ubic .dir { font-weight: 600; color: #fff; line-height: 1.3; margin: 2px 0; overflow-wrap: anywhere; }
+        .ubic .cuando { font-size: .78rem; color: var(--mut); }
+        .ubic .btns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        .ubic .btns button, .ubic .btns a { font-size: .82rem; border-radius: 9px; padding: 4px 10px; border: 1px solid var(--linea); background: rgba(255,255,255,.04); color: var(--txt); text-decoration: none; display: inline-flex; gap: 5px; align-items: center; }
+
+        /* acciones */
+        .acciones { grid-area: acciones; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+        .acc > span:last-child { min-width: 0; max-width: 100%; }
+        .acc { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 118px; padding: 14px; border-radius: 18px; text-decoration: none; text-align: left;
+            background: linear-gradient(160deg, var(--card), var(--card2)); border: 1px solid var(--linea); color: var(--txt); box-shadow: 0 8px 22px rgba(0,0,0,.3); transition: transform .12s, border-color .12s; width: 100%; }
+        .acc:active { transform: scale(.97); }
+        .acc .ic { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 1.5rem; background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); }
+        .acc b { font-family: var(--titulo); font-weight: 800; font-size: clamp(1.02rem, 4.4vw, 1.25rem); overflow-wrap: break-word; letter-spacing: .03em; text-transform: uppercase; line-height: 1.05; display: block; color: #fff; }
+        .acc small { color: var(--mut); font-size: .78rem; line-height: 1.25; display: block; margin-top: 2px; }
+        .acc.prin { border-color: rgba(242,220,0,.55); background: linear-gradient(160deg, #1b3150, var(--card2)); }
+        .acc.prin .ic { background: var(--amarillo); color: #0b1d33; }
+        .acc.alerta { border-color: rgba(245,179,1,.7); background: linear-gradient(160deg, #2a2210, var(--card2)); }
+        .avisos .alert { margin: 0; border-radius: 14px; }
+        #avisoOffline { text-align: center; color: var(--mut); font-size: .85rem; }
+
+        #reader { width: 100%; max-width: 400px; margin: 0 auto; border-radius: 12px; overflow: hidden; border: none !important; }
+        #reader video { border-radius: 12px; object-fit: cover; }
+
+        /* ---------------- tamaños y orientación ---------------- */
+        @media (max-width: 420px) {
+            .reloj .hora { font-size: 1.6rem; } .reloj .fecha { font-size: .8rem; max-width: 110px; }
+            .admin { order: 4; width: 100%; }
+            .marca img { height: 28px; } .marca b { font-size: 1.3rem; }
+            .admin a { flex: 1; justify-content: center; }
+            .marca .ecg { min-width: 24px; }
+        }
+        @media (min-width: 560px) {
+            .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .acciones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        /* horizontal (teléfono acostado) y tableta: unidad a la izquierda, acciones a la derecha */
+        @media (min-width: 900px), (orientation: landscape) and (min-width: 600px) {
+            .tablero { grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); grid-template-areas: "saludo saludo" "avisos avisos" "stats stats" "unidad acciones"; }
+            .acciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1100px) { .acciones { grid-template-columns: repeat(3, minmax(0, 1fr)); } .acc { min-height: 150px; } .placa { font-size: 4rem; } }
+        /* teléfono acostado: poca altura, todo más compacto */
+        @media (orientation: landscape) and (max-height: 500px) {
+            .cabecera { padding-top: calc(6px + var(--status-bar-height, 0px)); padding-bottom: 8px; }
+            .tablero { padding-top: 10px; gap: 10px; }
+            .saludo h1 { font-size: 1.5rem; } .reloj .hora { font-size: 1.6rem; }
+            .stat { padding: 8px 12px; } .stat .num { font-size: 1.8rem; }
+            .acc { min-height: 92px; padding: 10px 12px; flex-direction: row; align-items: center; justify-content: flex-start; }
+            .acc .ic { width: 40px; height: 40px; flex: 0 0 auto; }
+            .acc b { font-size: 1.05rem; }
+            .placa { font-size: 2.6rem; min-width: 96px; }
+        }
+        /* tableta vertical: dos columnas de acciones con más aire */
+        @media (min-width: 700px) and (orientation: portrait) {
+            .tablero { padding: 22px 24px 32px; gap: 18px; }
+            .tablero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "saludo saludo" "avisos avisos" "stats stats" "unidad unidad" "acciones acciones"; }
+            .unidad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+            .u-cab { grid-column: 1 / -1; }
+            .acc { min-height: 140px; }
+            .placa { font-size: 4rem; }
+        }
+    </style>
 </head>
 <body>
 
-    <nav class="navbar navbar-dark bg-cruz mb-4 shadow-sm">
-        <div class="container d-flex justify-content-between">
-            <span class="navbar-brand mb-0 h1 fw-bold"><img src="steap-logo.png" alt="STEAP" style="height:30px;width:auto;vertical-align:middle;margin-right:8px;"> FRAP</span>
-            <div class="d-flex align-items-center gap-3">
-                <a href="control.html" id="btnControl" class="btn btn-sm fw-bold btn-control" style="display:none;"><i class="bi bi-speedometer2"></i> Control</a>
-                <a href="vivo.html" id="btnVivo" class="btn btn-sm fw-bold btn-vivo" style="display:none;"><span class="punto-vivo"></span> Vista en vivo</a>
-                <a href="ajustes.html" class="text-white text-decoration-none position-relative" aria-label="Ajustes">
-                    <i class="bi bi-gear-fill fs-4"></i>
-                    <span id="badgePend" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="display:none;">0</span>
-                </a>
-                <a href="perfil.html" class="text-white text-decoration-none"><i class="bi bi-person-circle fs-4"></i></a>
-                <a href="#" id="btnLogout" class="text-white text-decoration-none"><i class="bi bi-box-arrow-right fs-4"></i></a>
+<header class="cabecera">
+    <div class="cab-fila">
+        <a class="marca" href="dashboard.html" aria-label="STEAP FRAP">
+            <img src="steap-logo.png" alt="STEAP">
+            <svg class="ecg" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 H70 L76 12 L82 18 H92 L98 2 L106 28 L112 14 L118 18 H200"/></svg>
+            <b>FRAP</b>
+        </a>
+        <div class="admin" id="grupoAdmin">
+            <a href="control.html" id="btnControl" class="btn-control"><i class="bi bi-speedometer2"></i> Control</a>
+            <a href="vivo.html" id="btnVivo" class="btn-vivo"><span class="punto-vivo"></span> Vista en vivo</a>
+        </div>
+        <div class="iconos">
+            <a href="ajustes.html" aria-label="Ajustes"><i class="bi bi-gear-fill"></i><span id="badgePend" class="badge rounded-pill bg-warning text-dark" style="display:none;">0</span></a>
+            <a href="perfil.html" aria-label="Mi perfil"><i class="bi bi-person-circle"></i></a>
+            <a href="#" id="btnLogout" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></a>
+        </div>
+    </div>
+</header>
+
+<main class="tablero">
+    <section class="saludo">
+        <div>
+            <h1>¡Hola, <span id="txtPrimerNombre">...</span>!</h1>
+            <div class="sub">Centro de Operaciones</div>
+            <div id="alertaGuardia" class="chip-guardia"><i class="bi bi-moon-stars"></i> <span id="txtChipGuardia">Fuera de guardia</span> <span id="contador-guardia" class="t" style="display:none;">00:00:00</span></div>
+        </div>
+        <div class="reloj" aria-live="off">
+            <div class="hora" id="relojHora">--:--</div>
+            <div class="fecha" id="relojFecha"></div>
+        </div>
+    </section>
+
+    <section class="avisos" id="avisos"><div id="avisoTg" class="alert alert-warning border-0 small" style="display:none;"><i class="bi bi-telegram"></i> Este teléfono aún no está vinculado a Telegram. Lo que registres se guarda aquí y se enviará al vincularlo. <a href="ajustes.html" class="alert-link">Vincular ahora</a></div></section>
+
+    <section class="stats" aria-label="Indicadores del mes">
+        <div class="stat" style="--c:#1a6fb5"><div class="et"><i class="bi bi-file-earmark-medical-fill"></i> FRAP</div><div class="num" id="stFraps">0</div><div class="det" id="stFrapsDet">este mes</div></div>
+        <div class="stat" style="--c:#ff5a5a"><div class="et"><i class="bi bi-truck"></i> Servicios</div><div class="num" id="stServ">0</div><div class="det" id="stServDet">este mes</div></div>
+        <div class="stat" style="--c:#22c55e"><div class="et"><i class="bi bi-stopwatch"></i> Guardia</div><div class="num" id="stHoras">0<small>h</small></div><div class="det" id="stHorasDet">este mes</div><div class="barra-meta"><span id="stMeta" style="width:0%"></span></div></div>
+        <div class="stat" style="--c:#f2dc00"><div class="et"><i class="bi bi-send"></i> Por enviar</div><div class="num" id="stPend">0</div><div class="det" id="stPendDet">todo enviado</div></div>
+    </section>
+
+    <section class="unidad" aria-label="Mi unidad">
+        <div class="u-cab">
+            <h2>Mi unidad</h2>
+            <div class="selector" id="selUnidad" role="group" aria-label="Elegir unidad"></div>
+        </div>
+        <div>
+            <div class="u-principal">
+                <div class="placa" id="uNum">S-4</div>
+                <div class="u-estado">
+                    <span class="estado libre" id="uEstado"><i class="bi bi-check-circle"></i> Disponible</span>
+                    <div class="linea" id="uLinea">Sin servicio activo</div>
+                </div>
+            </div>
+            <div class="u-cuentas" style="margin-top:14px">
+                <div class="cuenta"><b id="uFraps">0</b><span id="uFrapsDet">FRAP este mes</span></div>
+                <div class="cuenta"><b id="uServ">0</b><span id="uServDet">servicios este mes</span></div>
             </div>
         </div>
+        <div class="ubic">
+            <i class="bi bi-geo-alt-fill"></i>
+            <div class="txt">
+                <div class="et">Ubicación aproximada</div>
+                <div class="dir" id="uDir">Sin ubicación todavía</div>
+                <div class="cuando" id="uCuando">Toca "Actualizar" para ubicar la unidad</div>
+                <div class="btns">
+                    <button type="button" id="btnUbic"><i class="bi bi-crosshair"></i> Actualizar</button>
+                    <a href="#" id="lnkMapa" target="_blank" rel="noopener" style="display:none;"><i class="bi bi-map"></i> Ver en mapa</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <nav class="acciones" aria-label="Acciones">
+        <button type="button" id="btnGuardia" class="acc" style="--c:#4aa3ff" data-bs-toggle="modal" data-bs-target="#qrModal" onclick="iniciarEscaner()">
+            <span class="ic" id="iconGuardia"><i class="bi bi-qr-code-scan"></i></span>
+            <span><b id="txtGuardia">Marcar entrada</b><small id="subGuardia">Escanea el QR de la base</small></span>
+        </button>
+        <a href="frap.html" class="acc prin" style="--c:#f2dc00">
+            <span class="ic"><i class="bi bi-file-earmark-medical-fill"></i></span>
+            <span><b>Crear FRAP</b><small>Nueva atención</small></span>
+        </a>
+        <a href="servicio.html" class="acc" id="accServicio" style="--c:#ff5a5a">
+            <span class="ic"><i class="bi bi-truck"></i></span>
+            <span><b id="txtServicio">Salida a servicio</b><small id="subServicio">Registrar salida y cierre</small></span>
+        </a>
+        <a href="historial.html#fraps" class="acc" style="--c:#22c55e">
+            <span class="ic"><i class="bi bi-folder2-open"></i></span>
+            <span><b>FRAP generadas</b><small>Historial y PDF</small></span>
+        </a>
+        <a href="historial.html#guardias" class="acc" style="--c:#9fb6cf">
+            <span class="ic"><i class="bi bi-clock-history"></i></span>
+            <span><b>Historial guardias</b><small>Turnos y horas</small></span>
+        </a>
+        <a href="calculadoras.html" class="acc" style="--c:#a78bfa">
+            <span class="ic"><i class="bi bi-calculator-fill"></i></span>
+            <span><b>Herramientas</b><small>Goteo, Glasgow y más</small></span>
+        </a>
     </nav>
 
-    <div class="container pb-5" style="max-width: 500px;">
+    <div id="avisoOffline" style="display:none; grid-column: 1 / -1;"><i class="bi bi-cloud-slash"></i> Mostrando datos guardados (sin conexión)</div>
+</main>
 
-        <div class="mb-4 text-center">
-            <h2 class="fw-bold text-dark">¡Hola, <span id="txtPrimerNombre">...</span>!</h2>
-            <p class="text-muted">Centro de Operaciones</p>
-        </div>
-
-        <div id="avisoTg" class="alert alert-warning border-0 shadow-sm small" style="display:none;">
-            <i class="bi bi-telegram"></i> Este teléfono aún no está vinculado a Telegram. Lo que registres se guarda aquí y se enviará al vincularlo.
-            <a href="ajustes.html" class="alert-link">Vincular ahora</a>
-        </div>
-
-        <div id="alertaGuardia" class="alert bg-white shadow-sm alerta-guardia text-center mb-4" style="display:none;">
-            <div class="text-warning mb-1"><i class="bi bi-broadcast-pin fs-3"></i></div>
-            <h6 class="fw-bold text-dark mb-1">Turno Activo</h6>
-            <p class="mb-0 text-muted small">Tiempo transcurrido:</p>
-            <div id="contador-guardia" class="fw-bold fs-3 text-danger font-monospace">00:00:00</div>
-        </div>
-
-        <div class="row g-3">
-            <div class="col-6">
-                <button type="button" id="btnGuardia" class="card w-100 h-100 p-3 text-center btn-menu" data-bs-toggle="modal" data-bs-target="#qrModal" onclick="iniciarEscaner()">
-                    <div class="text-primary icon-box" id="iconGuardia"><i class="bi bi-qr-code-scan"></i></div>
-                    <span class="fw-bold text-dark fs-6" id="txtGuardia">Marcar<br>Entrada</span>
-                </button>
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
+            <div class="modal-header bg-dark text-white border-0">
+                <h5 class="modal-title"><i class="bi bi-camera-video"></i> Escanear Guardia</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="detenerEscaner()"></button>
             </div>
-
-            <div class="col-6">
-                <a href="frap.html" class="card w-100 h-100 p-3 text-center text-decoration-none btn-menu">
-                    <div class="text-cruz icon-box"><i class="bi bi-file-earmark-medical-fill"></i></div>
-                    <span class="fw-bold text-dark fs-6">Crear<br>FRAP</span>
-                </a>
-            </div>
-
-            <div class="col-6">
-                <a href="historial.html#guardias" class="card w-100 h-100 p-3 text-center text-decoration-none btn-menu">
-                    <div class="text-secondary icon-box"><i class="bi bi-clock-history"></i></div>
-                    <span class="fw-bold text-dark fs-6">Historial<br>Guardias</span>
-                </a>
-            </div>
-
-            <div class="col-6">
-                <a href="historial.html#fraps" class="card w-100 h-100 p-3 text-center text-decoration-none btn-menu">
-                    <div class="text-success icon-box"><i class="bi bi-folder2-open"></i></div>
-                    <span class="fw-bold text-dark fs-6">FRAPs<br>Generadas</span>
-                </a>
-            </div>
-
-            <div class="col-12">
-                <a href="servicio.html" class="card w-100 p-3 text-center text-decoration-none btn-menu" style="flex-direction: row; justify-content: start;">
-                    <div class="icon-box mb-0 me-3" style="color: #cc0000;"><i class="bi bi-truck"></i></div>
-                    <div class="text-start">
-                        <span class="fw-bold text-dark fs-5 d-block">Salida a Servicio</span>
-                        <small class="text-muted">Registrar salida y cierre de unidad</small>
-                    </div>
-                </a>
-            </div>
-
-            <div class="col-12">
-                <a href="calculadoras.html" class="card w-100 p-3 text-center text-decoration-none btn-menu" style="flex-direction: row; justify-content: start;">
-                    <div class="icon-box mb-0 me-3" style="color: #6f42c1;"><i class="bi bi-calculator-fill"></i></div>
-                    <div class="text-start">
-                        <span class="fw-bold text-dark fs-5 d-block">Herramientas Médicas</span>
-                        <small class="text-muted">Calculadoras, Goteo, Glasgow...</small>
-                    </div>
-                </a>
-            </div>
-        </div>
-
-        <div id="avisoOffline" class="text-center text-muted small mt-4" style="display:none;">
-            <i class="bi bi-cloud-slash"></i> Mostrando datos guardados (sin conexión)
-        </div>
-    </div>
-
-    <div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 16px; overflow: hidden;">
-                <div class="modal-header bg-dark text-white border-0">
-                    <h5 class="modal-title"><i class="bi bi-camera-video"></i> Escanear Guardia</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="detenerEscaner()"></button>
-                </div>
-                <div class="modal-body text-center bg-light">
-                    <p class="text-muted small mb-3" id="txtInstruccionQR">Escanea el código de la base para iniciar tu turno.</p>
-                    <div id="reader" class="shadow-sm"></div>
-                </div>
+            <div class="modal-body text-center bg-light">
+                <p class="text-muted small mb-3" id="txtInstruccionQR">Escanea el código de la base para iniciar tu turno.</p>
+                <div id="reader" class="shadow-sm"></div>
             </div>
         </div>
     </div>
+</div>
 
-    <script src="vendor/bootstrap.bundle.min.js"></script>
-    <script>
-        let enGuardia = false;
-        let segundosTranscurridos = 0;
-        let intervaloContador = null;
+<script src="vendor/bootstrap.bundle.min.js"></script>
+<script>
+    const $ = (id) => document.getElementById(id);
+    let enGuardia = false, segundosTranscurridos = 0, intervaloContador = null;
 
-        function pintarEstadoGuardia() {
-            document.getElementById('alertaGuardia').style.display = enGuardia ? 'block' : 'none';
-            document.getElementById('iconGuardia').innerHTML = enGuardia
-                ? '<i class="bi bi-stop-circle-fill"></i>' : '<i class="bi bi-qr-code-scan"></i>';
-            document.getElementById('iconGuardia').className = 'icon-box ' + (enGuardia ? 'text-warning' : 'text-primary');
-            document.getElementById('txtGuardia').innerHTML = enGuardia ? 'Marcar<br>Salida' : 'Marcar<br>Entrada';
-            document.getElementById('btnGuardia').className = 'card w-100 h-100 p-3 text-center btn-menu' + (enGuardia ? ' bg-warning bg-opacity-10' : '');
-            document.getElementById('txtInstruccionQR').textContent = enGuardia
-                ? 'Escanea el código de la base para cerrar tu turno.'
-                : 'Escanea el código de la base para iniciar tu turno.';
+    // ------------------------------------------------ reloj
+    function reloj() {
+        const d = new Date();
+        $('relojHora').textContent = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+        $('relojFecha').textContent = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    reloj(); setInterval(reloj, 15000);
 
-            if (intervaloContador) clearInterval(intervaloContador);
-            if (enGuardia) {
-                intervaloContador = setInterval(function () {
-                    segundosTranscurridos++;
-                    let h = Math.floor(segundosTranscurridos / 3600);
-                    let m = Math.floor((segundosTranscurridos % 3600) / 60);
-                    let s = segundosTranscurridos % 60;
-                    document.getElementById('contador-guardia').innerText =
-                        (h < 10 ? "0" + h : h) + ":" + (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
-                }, 1000);
-            }
+    // ------------------------------------------------ guardia
+    function dosDig(n) { return (n < 10 ? '0' : '') + n; }
+    function pintarEstadoGuardia() {
+        const chip = $('alertaGuardia');
+        chip.classList.toggle('activa', enGuardia);
+        chip.querySelector('i').className = enGuardia ? 'bi bi-broadcast-pin' : 'bi bi-moon-stars';
+        $('txtChipGuardia').textContent = enGuardia ? 'En guardia' : 'Fuera de guardia';
+        $('contador-guardia').style.display = enGuardia ? 'inline' : 'none';
+        $('iconGuardia').innerHTML = enGuardia ? '<i class="bi bi-stop-circle-fill"></i>' : '<i class="bi bi-qr-code-scan"></i>';
+        $('btnGuardia').style.setProperty('--c', enGuardia ? '#f5b301' : '#4aa3ff');
+        $('btnGuardia').classList.toggle('alerta', enGuardia);
+        $('txtGuardia').textContent = enGuardia ? 'Marcar salida' : 'Marcar entrada';
+        $('subGuardia').textContent = enGuardia ? 'Cerrar mi turno' : 'Escanea el QR de la base';
+        $('txtInstruccionQR').textContent = enGuardia ? 'Escanea el código de la base para cerrar tu turno.' : 'Escanea el código de la base para iniciar tu turno.';
+        if (intervaloContador) clearInterval(intervaloContador);
+        const pintar = () => {
+            const s = segundosTranscurridos;
+            $('contador-guardia').textContent = dosDig(Math.floor(s / 3600)) + ':' + dosDig(Math.floor((s % 3600) / 60)) + ':' + dosDig(s % 60);
+        };
+        if (enGuardia) { pintar(); intervaloContador = setInterval(() => { segundosTranscurridos++; pintar(); }, 1000); }
+    }
+
+    async function cargarDashboard() {
+        const cache = localStorage.getItem('dashboard_cache');
+        if (cache) {
+            const datos = JSON.parse(cache);
+            $('txtPrimerNombre').textContent = datos.primer_nombre;
+            enGuardia = datos.en_guardia; segundosTranscurridos = datos.segundos_transcurridos;
+            pintarEstadoGuardia();
         }
-
-        async function cargarDashboard() {
-            // Primero pintamos lo último que teníamos guardado, para que se
-            // vea algo de inmediato aunque no haya conexión.
-            const cache = localStorage.getItem('dashboard_cache');
-            if (cache) {
-                const datos = JSON.parse(cache);
-                document.getElementById('txtPrimerNombre').textContent = datos.primer_nombre;
-                enGuardia = datos.en_guardia;
-                segundosTranscurridos = datos.segundos_transcurridos;
-                pintarEstadoGuardia();
-            }
-
-            try {
-                const resp = await fetch(API_BASE + '/api/session.php', { credentials: 'include' });
-                if (!resp.ok) throw new Error('sin sesión');
-                const datos = await resp.json();
-                if (!datos.success) {
-                    window.location.href = 'login.html';
-                    return;
-                }
-                document.getElementById('txtPrimerNombre').textContent = datos.primer_nombre;
-                enGuardia = datos.en_guardia;
-                segundosTranscurridos = datos.segundos_transcurridos;
-                pintarEstadoGuardia();
-                localStorage.setItem('dashboard_cache', JSON.stringify(datos));
-                document.getElementById('avisoOffline').style.display = 'none';
-            } catch (err) {
-                if (cache) {
-                    document.getElementById('avisoOffline').style.display = 'block';
-                } else {
-                    // No hay ni conexión ni caché: no podemos saber ni el nombre.
-                    document.getElementById('txtPrimerNombre').textContent = 'Paramédico';
-                }
-            }
+        try {
+            const resp = await fetch(API_BASE + '/api/session.php', { credentials: 'include' });
+            if (!resp.ok) throw new Error('sin sesión');
+            const datos = await resp.json();
+            if (!datos.success) { window.location.href = 'login.html'; return; }
+            $('txtPrimerNombre').textContent = datos.primer_nombre;
+            enGuardia = datos.en_guardia; segundosTranscurridos = datos.segundos_transcurridos;
+            pintarEstadoGuardia();
+            localStorage.setItem('dashboard_cache', JSON.stringify(datos));
+            $('avisoOffline').style.display = 'none';
+        } catch (err) {
+            if (cache) $('avisoOffline').style.display = 'block';
+            else $('txtPrimerNombre').textContent = 'Paramédico';
         }
+        cargarIndicadores();
+    }
 
-        // Control (administrador) y envío del resumen al servidor
-        (function () {
-            const { Perfil, Nube } = LocalApp;
-            const mostrarControl = () => { const p = Perfil.get(); document.getElementById('btnControl').style.display = (p && p.admin) ? 'inline-block' : 'none'; document.getElementById('btnVivo').style.display = (p && p.admin) ? 'inline-flex' : 'none'; };
-            mostrarControl();
-            Nube.sincronizar().then((r) => {
-                if (r && r.revocado) { window.location.href = 'login.html'; return; }
-                mostrarControl();
+    // ------------------------------------------------ indicadores y unidad
+    const UNIDADES = (window.APP_UNIDADES && window.APP_UNIDADES.length) ? window.APP_UNIDADES : ['S-4', 'S-5'];
+    let unidadSel = (function () { try { return localStorage.getItem('unidad_actual') || UNIDADES[0]; } catch (e) { return UNIDADES[0]; } })();
+    let servicioActivo = null;
+
+    function pintarSelector() {
+        $('selUnidad').innerHTML = UNIDADES.map(u => '<button type="button" data-u="' + u + '" aria-pressed="' + (u === unidadSel) + '"' + (servicioActivo ? ' disabled' : '') + '>' + u + '</button>').join('');
+    }
+    $('selUnidad').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-u]'); if (!b || servicioActivo) return;
+        unidadSel = b.dataset.u; try { localStorage.setItem('unidad_actual', unidadSel); } catch (err) {}
+        cargarIndicadores();
+    });
+
+    async function cargarIndicadores() {
+        try {
+            const { DB, Perfil, parseLocal, Outbox, META_HORAS_MES } = LocalApp;
+            const p = Perfil.get() || {};
+            const [fraps, servs, guards] = await Promise.all([DB.all('fraps'), DB.all('servicios'), DB.all('guardias')]);
+            const hoy = new Date();
+            const mes = hoy.getFullYear() + '-' + dosDig(hoy.getMonth() + 1);
+            const dia = mes + '-' + dosDig(hoy.getDate());
+            const mio = (x, campoNombre) => x.usuario ? x.usuario === p.usuario : x[campoNombre] === p.nombre;
+
+            const misFraps = fraps.filter(f => mio(f, 'paramedico'));
+            const fMes = misFraps.filter(f => (f.fecha || '').startsWith(mes));
+            $('stFraps').textContent = fMes.length;
+            $('stFrapsDet').textContent = 'este mes · ' + fMes.filter(f => (f.fecha || '').startsWith(dia)).length + ' hoy';
+
+            const misServ = servs.filter(s => s.usuario ? s.usuario === p.usuario : s.id_usuario === p.clave);
+            const sMes = misServ.filter(s => (s.fecha_salida || '').startsWith(mes));
+            $('stServ').textContent = sMes.length;
+            $('stServDet').textContent = 'este mes · ' + sMes.filter(s => (s.fecha_salida || '').startsWith(dia)).length + ' hoy';
+
+            let seg = 0;
+            guards.filter(g => mio(g, 'paramedico') && (g.fecha_entrada || '').startsWith(mes)).forEach(g => {
+                const e = parseLocal(g.fecha_entrada), s = g.fecha_salida ? parseLocal(g.fecha_salida) : new Date();
+                if (e && s) seg += Math.max(0, (s - e) / 1000);
             });
-        })();
+            const h = Math.floor(seg / 3600), meta = META_HORAS_MES || 40;
+            $('stHoras').innerHTML = h + '<small>h ' + dosDig(Math.floor((seg % 3600) / 60)) + 'm</small>';
+            $('stHorasDet').textContent = 'este mes · meta ' + meta + ' h';
+            $('stMeta').style.width = Math.min(100, Math.round(seg / 36 / meta)) + '%';
 
-        document.getElementById('btnLogout').addEventListener('click', async (e) => {
-            e.preventDefault();
-            try { await fetch(API_BASE + '/api/logout.php', { method: 'POST', credentials: 'include' }); } catch (err) {}
-            localStorage.removeItem('dashboard_cache');
-            localStorage.removeItem('home_screen');
-            window.location.href = 'login.html';
+            const n = await Outbox.contar();
+            $('stPend').textContent = n;
+            $('stPendDet').textContent = n ? (navigator.onLine === false ? 'se envían al tener señal' : 'enviando…') : 'todo enviado';
+
+            // unidad: si hay servicio activo, manda la unidad del servicio
+            servicioActivo = misServ.filter(s => s.estado === 'activo').sort((a, b) => b.id - a.id)[0] || null;
+            if (servicioActivo && servicioActivo.unidad) unidadSel = servicioActivo.unidad;
+            pintarSelector();
+            $('uNum').textContent = unidadSel;
+            const estado = $('uEstado');
+            if (servicioActivo) {
+                estado.className = 'estado servicio'; estado.innerHTML = '<i class="bi bi-broadcast"></i> En servicio';
+                const d = parseLocal(servicioActivo.fecha_salida);
+                $('uLinea').textContent = (servicioActivo.tipo_servicio || 'Servicio') + (d ? ' · desde ' + d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+                $('txtServicio').textContent = 'Cerrar servicio'; $('subServicio').textContent = servicioActivo.folio_servicio || 'Servicio en curso';
+            } else {
+                estado.className = 'estado libre'; estado.innerHTML = '<i class="bi bi-check-circle"></i> Disponible';
+                $('uLinea').textContent = 'Sin servicio activo';
+                $('txtServicio').textContent = 'Salida a servicio'; $('subServicio').textContent = 'Registrar salida y cierre';
+            }
+            const deUnidad = (x) => (x.unidad || '') === unidadSel;
+            const uf = fraps.filter(deUnidad), us = servs.filter(deUnidad);
+            $('uFraps').textContent = uf.filter(f => (f.fecha || '').startsWith(mes)).length;
+            $('uFrapsDet').innerHTML = 'FRAP este mes<br>' + uf.length + ' en total';
+            $('uServ').textContent = us.filter(s => (s.fecha_salida || '').startsWith(mes)).length;
+            $('uServDet').innerHTML = 'servicios este mes<br>' + us.length + ' en total';
+        } catch (e) { console.warn('indicadores', e); }
+    }
+
+    // ------------------------------------------------ ubicación aproximada
+    const K_UBIC = 'ubic_unidad';
+    function leerUbic() { try { return JSON.parse(localStorage.getItem(K_UBIC) || 'null'); } catch (e) { return null; } }
+    function hace(t) {
+        const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+        if (s < 60) return 'hace un momento';
+        if (s < 3600) return 'hace ' + Math.floor(s / 60) + ' min';
+        if (s < 86400) return 'hace ' + Math.floor(s / 3600) + ' h';
+        return 'hace ' + Math.floor(s / 86400) + ' días';
+    }
+    function pintarUbic(u, msg) {
+        if (msg) { $('uCuando').textContent = msg; }
+        if (!u) return;
+        $('uDir').textContent = u.linea ? (u.linea + (u.municipio ? ', ' + u.municipio : '')) : (u.lat.toFixed(5) + ', ' + u.lng.toFixed(5));
+        if (!msg) $('uCuando').textContent = 'Actualizada ' + hace(u.t) + (u.acc ? ' · precisión ±' + Math.round(u.acc) + ' m' : '');
+        const a = $('lnkMapa'); a.href = 'https://www.google.com/maps?q=' + u.lat.toFixed(6) + ',' + u.lng.toFixed(6); a.style.display = 'inline-flex';
+    }
+    function pedirPosicion() {
+        const cap = window.Capacitor;
+        const Geo = cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.Geolocation;
+        if (Geo) return Promise.resolve().then(() => Geo.requestPermissions ? Geo.requestPermissions().catch(() => null) : null)
+            .then(() => Geo.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }));
+        return new Promise((ok, mal) => {
+            if (!navigator.geolocation) { mal({ code: 99 }); return; }
+            navigator.geolocation.getCurrentPosition(ok, mal, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
         });
+    }
+    async function direccion(lat, lng) {
+        try {
+            const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 7000);
+            const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=es&lat=' + lat + '&lon=' + lng, { signal: ctrl.signal });
+            clearTimeout(tm); if (!r.ok) return null;
+            const a = (await r.json()).address || {};
+            const calle = a.road || a.pedestrian || '';
+            const col = a.suburb || a.neighbourhood || a.quarter || a.hamlet || '';
+            return { linea: [calle, col].filter(Boolean).join(', '), municipio: a.city || a.town || a.municipality || a.village || a.county || '' };
+        } catch (e) { return null; }
+    }
+    async function actualizarUbic(manual) {
+        const b = $('btnUbic'); b.disabled = true; pintarUbic(leerUbic(), 'Buscando señal GPS…');
+        try {
+            const pos = await pedirPosicion();
+            const u = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, t: Date.now() };
+            const prev = leerUbic();
+            const d = await direccion(u.lat, u.lng);
+            if (d) Object.assign(u, d);
+            else if (prev && prev.linea && Math.abs(prev.lat - u.lat) < 0.002 && Math.abs(prev.lng - u.lng) < 0.002) { u.linea = prev.linea; u.municipio = prev.municipio; }
+            localStorage.setItem(K_UBIC, JSON.stringify(u)); localStorage.removeItem('ubic_denegada');
+            pintarUbic(u);
+        } catch (e) {
+            if (e && e.code === 1) localStorage.setItem('ubic_denegada', '1');
+            const u = leerUbic();
+            pintarUbic(u, e && e.code === 1 ? 'Sin permiso de ubicación: actívalo en los ajustes del teléfono.' : (manual ? 'No se pudo leer el GPS. Revisa que esté encendido.' : (u ? 'Última conocida ' + hace(u.t) : 'Toca "Actualizar" para ubicar la unidad')));
+        } finally { b.disabled = false; }
+    }
+    $('btnUbic').addEventListener('click', () => actualizarUbic(true));
+    (function () {
+        const u = leerUbic(); if (u) pintarUbic(u);
+        if (!localStorage.getItem('ubic_denegada') && (!u || Date.now() - u.t > 5 * 60000)) setTimeout(() => actualizarUbic(false), 800);
+        setInterval(() => { const x = leerUbic(); if (x) pintarUbic(x); }, 60000);
+    })();
 
-        let html5QrCode;
+    // ------------------------------------------------ administrador
+    (function () {
+        const { Perfil, Nube } = LocalApp;
+        const mostrarControl = () => { const p = Perfil.get(); $('grupoAdmin').classList.toggle('ver', !!(p && p.admin)); };
+        mostrarControl();
+        Nube.sincronizar().then((r) => {
+            if (r && r.revocado) { window.location.href = 'login.html'; return; }
+            mostrarControl();
+        });
+    })();
 
-        function iniciarEscaner() {
-            html5QrCode = new Html5Qrcode("reader");
-            html5QrCode.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 250 } },
-                onScanSuccess, onScanFailure
-            ).catch(err => {
-                alert("Por favor, permite el acceso a la cámara trasera para continuar.");
-            });
-        }
+    $('btnLogout').addEventListener('click', async (e) => {
+        e.preventDefault();
+        try { await fetch(API_BASE + '/api/logout.php', { method: 'POST', credentials: 'include' }); } catch (err) {}
+        localStorage.removeItem('dashboard_cache');
+        localStorage.removeItem('home_screen');
+        window.location.href = 'login.html';
+    });
 
-        function detenerEscaner() {
-            if (html5QrCode && html5QrCode.isScanning) {
-                html5QrCode.stop().then(() => { html5QrCode.clear(); }).catch((err) => console.error(err));
-            }
-        }
+    // ------------------------------------------------ escáner de guardia
+    let html5QrCode;
+    function iniciarEscaner() {
+        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess, onScanFailure)
+            .catch(() => { alert("Por favor, permite el acceso a la cámara trasera para continuar."); });
+    }
+    function detenerEscaner() {
+        if (html5QrCode && html5QrCode.isScanning) html5QrCode.stop().then(() => { html5QrCode.clear(); }).catch((err) => console.error(err));
+    }
+    function onScanSuccess(decodedText) {
+        detenerEscaner();
+        bootstrap.Modal.getInstance($('qrModal')).hide();
+        let baseName = decodedText;
+        if (decodedText.includes('base=')) { try { baseName = new URL(decodedText).searchParams.get('base'); } catch (e) {} }
+        const formData = new FormData();
+        formData.append('qr_code', baseName);
+        document.body.style.cursor = 'wait';
+        fetch(API_BASE + '/procesar_guardia.php', { method: 'POST', body: formData, credentials: 'include' })
+            .then(r => r.json())
+            .then(data => {
+                document.body.style.cursor = 'default';
+                if (data.status === 'error') alert("❌ " + data.msg);
+                else { alert("✅ " + data.msg); cargarDashboard(); }
+            })
+            .catch(() => { document.body.style.cursor = 'default'; alert("❌ Error de red, revisa tu conexión."); });
+    }
+    function onScanFailure() { }
 
-        function onScanSuccess(decodedText) {
-            detenerEscaner();
-            bootstrap.Modal.getInstance(document.getElementById('qrModal')).hide();
+    // ------------------------------------------------ envíos pendientes
+    async function pintarIndicadoresEnvio() {
+        try {
+            const n = await LocalApp.Outbox.contar();
+            const badge = $('badgePend'); badge.textContent = n; badge.style.display = n > 0 ? 'inline-block' : 'none';
+            $('stPend').textContent = n;
+            $('stPendDet').textContent = n ? (navigator.onLine === false ? 'se envían al tener señal' : 'enviando…') : 'todo enviado';
+            $('avisoTg').style.display = LocalApp.TG.configurado() ? 'none' : 'block';
+        } catch (e) { }
+    }
+    function reintentarEnvios() { LocalApp.Outbox.enviarPendientes().then(pintarIndicadoresEnvio); }
+    window.addEventListener('online', reintentarEnvios);
+    setInterval(reintentarEnvios, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { reloj(); cargarIndicadores(); } });
 
-            let baseName = decodedText;
-            if (decodedText.includes('base=')) {
-                let url = new URL(decodedText);
-                baseName = url.searchParams.get('base');
-            }
-
-            let formData = new FormData();
-            formData.append('qr_code', baseName);
-            document.body.style.cursor = 'wait';
-
-            fetch(API_BASE + '/procesar_guardia.php', { method: 'POST', body: formData, credentials: 'include' })
-                .then(response => response.json())
-                .then(data => {
-                    document.body.style.cursor = 'default';
-                    if (data.status === 'error') alert("❌ " + data.msg);
-                    else { alert("✅ " + data.msg); cargarDashboard(); }
-                })
-                .catch(() => {
-                    document.body.style.cursor = 'default';
-                    alert("❌ Error de red, revisa tu conexión.");
-                });
-        }
-
-        function onScanFailure(error) { }
-
-        async function pintarIndicadoresEnvio() {
-            try {
-                const n = await LocalApp.Outbox.contar();
-                const badge = document.getElementById('badgePend');
-                badge.textContent = n; badge.style.display = n > 0 ? 'inline-block' : 'none';
-                document.getElementById('avisoTg').style.display = LocalApp.TG.configurado() ? 'none' : 'block';
-            } catch (e) { /* sin indicadores */ }
-        }
-        function reintentarEnvios() { LocalApp.Outbox.enviarPendientes().then(pintarIndicadoresEnvio); }
-        window.addEventListener('online', reintentarEnvios);
-        setInterval(reintentarEnvios, 30000);
-
-        if (typeof iniciarListenersDeRed === 'function') iniciarListenersDeRed();
-        cargarDashboard();
-        pintarIndicadoresEnvio();
-        reintentarEnvios();
-    </script>
+    if (typeof iniciarListenersDeRed === 'function') iniciarListenersDeRed();
+    cargarDashboard();
+    pintarIndicadoresEnvio();
+    reintentarEnvios();
+</script>
 <script src="version.js"></script>
 <script src="actualizador.js"></script>
 </body>
