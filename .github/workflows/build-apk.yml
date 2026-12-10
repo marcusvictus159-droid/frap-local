@@ -13,6 +13,9 @@ on:
     branches: [main]
     paths: ['www/**', 'android-overlay/**', 'scripts/**', 'package.json', 'capacitor.config.json', '.github/workflows/build-apk.yml']
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -107,6 +110,19 @@ jobs:
         with:
           name: STEAP-FRAP-APK
           path: salida/
+
+      - name: Publicar descarga directa (sin zip)
+        if: github.ref_name == 'steap'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=steap-ultima
+          gh release delete "$TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" salida/STEAP-FRAP.apk salida/version.json -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "STEAP FRAP - última versión (compilación ${GITHUB_RUN_NUMBER})" \
+            --notes "Descarga directa: STEAP-FRAP.apk y version.json. Súbelos a public_html/steap del hosting."
+          echo "## 📲 Descarga directa" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar la llave nueva (SOLO la primera vez)
         if: steps.llave.outputs.nueva == 'si'
