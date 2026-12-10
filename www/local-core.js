@@ -525,7 +525,8 @@
                 hospital: d.resolucion_final === 'Traslado a Domicilio' ? ('Domicilio: ' + (d.domicilio_destino || '')) : (d.hospital_receptor || ''), pdf, enviado: false,
                 unidad: d.vehiculo_traslado || '', triage: d.triage_final || '', jefe: (d.jefe_manual || '').trim() || p.nombre,
                 usuario: original ? (original.usuario || null) : (p.usuario || null), datos: d,
-                editado_admin: original ? true : undefined, editado_en: original ? fechaLocalStr(ahora) : undefined
+                editado_admin: original ? true : undefined, editado_en: original ? fechaLocalStr(ahora) : undefined,
+                remota: original && original.remota ? true : undefined
             });
             reservarFolio(folio);
             if (original) { for (const it of await DB.all('outbox')) { if (it.frap === folio) await DB.del('outbox', it.id); } }
@@ -631,6 +632,20 @@
             guardarClaveMapa(pf);
             return Perfil.guardar(pf.nombre, pf.rol, { usuario: pf.usuario, token: j.token, admin: !!pf.admin, id_servidor: pf.id });
         }
+        // Sube la FRAP completa (datos del paciente y firmas) de las que aún no están en el servidor,
+        // para que el administrador pueda corregirlas desde Control. Unas cuantas por vez.
+        async function subirFrapsCompletas(p) {
+            const todas = await DB.all('fraps');
+            const propia = (f) => f.usuario ? f.usuario === p.usuario : f.paramedico === p.nombre;
+            const pendientes = todas.filter(f => !f.nube_datos && (propia(f) || (p.admin && f.editado_admin)));
+            for (const f of pendientes.slice(0, 12)) {
+                try {
+                    await llamar('frap_subir', { folio: f.folio, datos: f.datos || datosParciales(f), parcial: !f.datos, editado_admin: !!(p.admin && f.editado_admin) }, { timeout: 60000 });
+                    const act = await DB.get('fraps', f.folio);
+                    if (act) { act.nube_datos = true; await DB.put('fraps', act); }
+                } catch (e) { if (e.red) break; }
+            }
+        }
         let enCurso = null;
         function sincronizar() {
             const p = Perfil.get();
@@ -656,6 +671,7 @@
                 if (act && j.perfil) { act.admin = !!j.perfil.admin; act.rol = j.perfil.rol || act.rol; localStorage.setItem('perfil', JSON.stringify(act)); }
                 guardarClaveMapa(j.perfil);
                 localStorage.setItem('ultima_sync', String(Date.now()));
+                await subirFrapsCompletas(p);
                 return j;
             })().catch(e => (e && e.revocado) ? { revocado: true } : null).finally(() => { enCurso = null; });
             return enCurso;
@@ -663,6 +679,18 @@
         if (typeof window !== 'undefined') window.addEventListener('online', () => sincronizar());
         return { url, llamar, login, sincronizar, revocar, conectado: () => !!((Perfil.get() || {}).token), esAdmin: () => !!((Perfil.get() || {}).admin) };
     })();
+
+    // FRAP hechas con versiones anteriores no guardaban todos sus datos: se arma lo que sí quedó.
+    function datosParciales(f) {
+        const dom = /^Domicilio: /.test(f.hospital || '');
+        const d = {
+            folio: f.folio, nombre_paciente: f.paciente === 'No identificado' ? '' : (f.paciente || ''), edad: f.edad || '', genero: f.genero || '',
+            tipo_servicio: f.tipo_servicio || '', resolucion_final: f.resolucion || '', vehiculo_traslado: f.unidad || '', triage_final: f.triage || ''
+        };
+        if (dom) d.domicilio_destino = f.hospital.replace(/^Domicilio: /, ''); else d.hospital_receptor = f.hospital || '';
+        if (f.jefe && f.jefe !== f.paramedico) d.jefe_manual = f.jefe;
+        return d;
+    }
 
     // Borra una FRAP de este teléfono (solo administrador) y la quita también de los reportes del servidor.
     async function borrarFrap(folio) {
@@ -747,5 +775,5 @@
         return 'descargado';
     }
 
-    window.LocalApp = { Perfil, DB, TG, TgError, Outbox, esc, fechaLocalStr, parseLocal, horasMin, exportarRespaldo, importarRespaldo, borrarFrap, Nube, entregarArchivo, META_HORAS_MES };
+    window.LocalApp = { Perfil, DB, TG, TgError, Outbox, esc, fechaLocalStr, parseLocal, horasMin, exportarRespaldo, importarRespaldo, borrarFrap, datosParciales, Nube, entregarArchivo, META_HORAS_MES };
 })();

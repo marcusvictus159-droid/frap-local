@@ -405,7 +405,7 @@
                 $('txtServicio').textContent = 'Salida a servicio'; $('subServicio').textContent = 'Registrar salida y cierre';
             }
             const deUnidad = (x) => (x.unidad || '') === unidadSel;
-            const uf = fraps.filter(deUnidad), us = servs.filter(deUnidad);
+            const uf = fraps.filter(f => !f.remota).filter(deUnidad), us = servs.filter(deUnidad);
             $('uFraps').textContent = uf.filter(f => (f.fecha || '').startsWith(mes)).length;
             $('uFrapsDet').innerHTML = 'FRAP este mes<br>' + uf.length + ' en total';
             $('uServ').textContent = us.filter(s => (s.fecha_salida || '').startsWith(mes)).length;

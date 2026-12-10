@@ -17,5 +17,13 @@ DÓNDE: sube la carpeta "control" completa a  public_html/steap/control
 
 La carpeta "datos" se crea sola y guarda la base de datos (protegida). No la borres:
 ahí está todo el historial del control. Respáldala de vez en cuando.
-En el servidor solo se guarda el RESUMEN (folio, fecha, quién, tipo, dictamen, unidad,
-triage, horas). Los datos del paciente solo van en el PDF de cada FRAP en Telegram.
+
+FRAP COMPLETAS (desde esta versión)
+Cada teléfono sube al servidor sus FRAP completas (datos del paciente y firmas) para que el
+administrador las pueda abrir y corregir desde Control > FRAP > "Editar FRAP completa".
+Solo usuarios administradores pueden descargarlas. Las FRAP hechas antes de esta versión
+suben solo con sus datos generales (marcadas como "versión anterior").
+IMPORTANTE: la carpeta "datos" ahora contiene información de salud de pacientes.
+ - Respáldala (descárgala) cada semana y guárdala en un lugar seguro.
+ - No la compartas ni la muevas a una carpeta pública.
+ - Revisa y publica el aviso de privacidad (borrador incluido en este zip).

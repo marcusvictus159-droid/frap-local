@@ -33,6 +33,8 @@ function db(): PDO
         PRIMARY KEY (usuario_id, entrada))');
     $p->exec('CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT)');
     $p->exec('CREATE TABLE IF NOT EXISTS fraps_borrados (folio TEXT PRIMARY KEY, por INTEGER, cuando INTEGER)');
+    // FRAP completa (con datos del paciente y firmas) para que el administrador pueda corregirla.
+    $p->exec('CREATE TABLE IF NOT EXISTS frap_datos (folio TEXT PRIMARY KEY, datos TEXT, parcial INTEGER DEFAULT 0, editado INTEGER DEFAULT 0, actualizado INTEGER)');
     $cols = array_column($p->query('PRAGMA table_info(fraps)')->fetchAll(), 'name');
     if (!in_array('editado', $cols, true)) $p->exec('ALTER TABLE fraps ADD COLUMN editado INTEGER DEFAULT 0');
     $p->exec('CREATE INDEX IF NOT EXISTS i_fraps_fecha ON fraps(fecha)');
@@ -157,8 +159,9 @@ function estadisticas(string $desde, string $hasta): array
     $ini = $desde . ' 00:00:00'; $fin = $hasta . ' 23:59:59';
     $nombre = "COALESCE(NULLIF(f.jefe,''), u.nombre, 'Sin nombre')";
 
-    $q = $db->prepare("SELECT f.folio, f.fecha, $nombre AS jefe, f.tipo, f.categoria, f.dictamen, f.unidad, f.triage, f.hospital, COALESCE(f.editado,0) AS editado, u.nombre AS capturo
-        FROM fraps f LEFT JOIN usuarios u ON u.id = f.usuario_id WHERE f.fecha BETWEEN ? AND ? ORDER BY f.fecha ASC");
+    $q = $db->prepare("SELECT f.folio, f.fecha, $nombre AS jefe, f.tipo, f.categoria, f.dictamen, f.unidad, f.triage, f.hospital, COALESCE(f.editado,0) AS editado, u.nombre AS capturo,
+        CASE WHEN d.folio IS NULL THEN 0 ELSE 1 END AS tiene_datos, COALESCE(d.parcial,0) AS parcial
+        FROM fraps f LEFT JOIN usuarios u ON u.id = f.usuario_id LEFT JOIN frap_datos d ON d.folio = f.folio WHERE f.fecha BETWEEN ? AND ? ORDER BY f.fecha ASC");
     $q->execute([$ini, $fin]);
     $fraps = $q->fetchAll();
 

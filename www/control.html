@@ -287,7 +287,7 @@
         const q = $('buscarFrap').value.trim().toLowerCase();
         const lista = (datos.fraps || []).filter(f => !q || [f.folio, f.jefe, f.capturo, f.categoria, f.dictamen, f.unidad].join(' ').toLowerCase().includes(q));
         $('tituloFraps').textContent = 'FRAP (' + lista.length + ')';
-        $('lFraps').innerHTML = lista.length ? lista.map(f => '<div class="fila frap-fila" data-folio="' + esc(f.folio) + '" style="display:block;cursor:pointer"><div class="d-flex justify-content-between gap-2"><div><b>' + esc(f.folio) + '</b>' + (Number(f.editado) ? ' <span class="etq admin">Corregida</span>' : '') + '<div class="sub">' + esc(fecha(f.fecha)) + ' · ' + esc(f.jefe) + '</div><div class="mt-1"><span class="etq">' + esc(f.categoria) + '</span>' + (f.unidad ? '<span class="etq">' + esc(f.unidad) + '</span>' : '') + (f.triage ? '<span class="etq">' + esc(f.triage) + '</span>' : '') + '</div></div><div class="text-end sub" style="max-width:40%">' + esc(f.dictamen) + '<br><i class="bi bi-pencil-square"></i></div></div>' + (abierta === f.folio ? editorFrap(f) : '') + '</div>').join('') : '<div class="vacio">No hay FRAP que coincidan.</div>';
+        $('lFraps').innerHTML = lista.length ? lista.map(f => '<div class="fila frap-fila" data-folio="' + esc(f.folio) + '" style="display:block;cursor:pointer"><div class="d-flex justify-content-between gap-2"><div><b>' + esc(f.folio) + '</b>' + (Number(f.editado) ? ' <span class="etq admin">Corregida</span>' : '') + (Number(f.tiene_datos) ? '' : ' <span class="etq baja">Sin FRAP completa aún</span>') + '<div class="sub">' + esc(fecha(f.fecha)) + ' · ' + esc(f.jefe) + '</div><div class="mt-1"><span class="etq">' + esc(f.categoria) + '</span>' + (f.unidad ? '<span class="etq">' + esc(f.unidad) + '</span>' : '') + (f.triage ? '<span class="etq">' + esc(f.triage) + '</span>' : '') + '</div></div><div class="text-end sub" style="max-width:40%">' + esc(f.dictamen) + '<br><i class="bi bi-pencil-square"></i></div></div>' + (abierta === f.folio ? editorFrap(f) : '') + '</div>').join('') : '<div class="vacio">No hay FRAP que coincidan.</div>';
         if (abierta) revisarFrapLocal(abierta);
     }
     $('buscarFrap').addEventListener('input', pintarFraps);
@@ -308,6 +308,7 @@
     function editorFrap(f) {
         const tipoActual = ({ 'Clínico': 'Clínico', 'Traumático': 'Trauma', 'Gineco-Obstétrico': 'Gineco-Obstetrico', 'Evento especial': 'Evento especial', 'Traslado a domicilio': 'Traslado a domicilio' })[f.categoria] || f.tipo;
         return '<div class="editor-frap mt-3" data-ed="' + esc(f.folio) + '" style="cursor:default">' +
+            '<div class="mb-3" data-local></div><div class="small text-muted mb-1">Datos del reporte</div>' +
             '<div class="row g-2">' +
             '<div class="col-6"><label class="small text-muted">Tipo</label>' + sel('tipo', OPC.tipo, tipoActual) + '</div>' +
             '<div class="col-6"><label class="small text-muted">Unidad</label>' + sel('unidad', OPC.unidad, f.unidad) + '</div>' +
@@ -318,18 +319,17 @@
             '</div>' +
             '<div class="acciones mt-3"><button class="btn btn-warning fw-bold" data-fa="guardar"><i class="bi bi-check2"></i> Guardar</button>' +
             '<button class="btn btn-outline-danger" data-fa="borrar"><i class="bi bi-trash"></i> Borrar</button>' +
-            '<button class="btn btn-outline-light" data-fa="cerrar">Cerrar</button></div>' +
-            '<div class="small mt-2" data-local></div></div>';
+            '<button class="btn btn-outline-light" data-fa="cerrar">Cerrar</button></div></div>';
     }
     async function revisarFrapLocal(folio) {
         const cont = document.querySelector('[data-ed="' + CSS.escape(folio) + '"] [data-local]');
         if (!cont) return;
-        try {
-            const f = await LocalApp.DB.get('fraps', folio);
-            cont.innerHTML = f && f.datos
-                ? '<a href="frap.html?editar=' + encodeURIComponent(folio) + '" class="btn btn-sm btn-outline-warning w-100"><i class="bi bi-pencil-square"></i> Corregir la FRAP completa (datos del paciente y PDF)</a>'
-                : '<span class="text-muted">Aquí corriges los datos de los reportes. Los datos del paciente y el PDF solo se corrigen desde el teléfono donde se hizo la FRAP (Historial → FRAP → Corregir).</span>';
-        } catch (e) { }
+        const r = (datos && datos.fraps || []).find(x => x.folio === folio) || {};
+        let local = null; try { local = await LocalApp.DB.get('fraps', folio); } catch (e) {}
+        const boton = (txt) => '<a href="frap.html?editar=' + encodeURIComponent(folio) + (Number(r.tiene_datos) ? '&nube=1' : '') + '" class="btn btn-warning fw-bold w-100"><i class="bi bi-file-earmark-medical"></i> ' + txt + '</a>';
+        if (Number(r.tiene_datos)) cont.innerHTML = boton(Number(r.parcial) ? 'Abrir y completar la FRAP (versión anterior)' : 'Editar FRAP completa (paciente, firmas y PDF)');
+        else if (local) cont.innerHTML = boton('Editar FRAP completa (paciente, firmas y PDF)');
+        else cont.innerHTML = '<span class="text-muted"><i class="bi bi-hourglass-split"></i> La FRAP completa todavía no llega. Se sube sola cuando el teléfono de ' + esc(r.capturo || r.jefe || 'quien la hizo') + ' abra la app actualizada con internet. Mientras, aquí puedes corregir los datos del reporte.</span>';
     }
     $('lFraps').addEventListener('click', async (e) => {
         const ed = e.target.closest('.editor-frap');

@@ -14,7 +14,7 @@ function responder(array $d, int $c = 200): void { http_response_code($c); heade
 function falla(string $m, int $c = 400, array $extra = []): void { responder(['ok' => false, 'error' => $m] + $extra, $c); }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') falla('Usa POST.', 405);
-$raw = file_get_contents('php://input', false, null, 0, 3000000);
+$raw = file_get_contents('php://input', false, null, 0, 9000000);
 $in = $raw ? json_decode($raw, true) : null;
 if (!is_array($in)) falla('Datos no válidos.');
 $accion = (string)($in['accion'] ?? '');
@@ -64,7 +64,7 @@ try {
             $qd = $db->prepare('DELETE FROM fraps WHERE folio = ?');
             foreach (array_slice((array)($in['borrados'] ?? []), 0, 500) as $fb) {
                 if (!preg_match('/^[A-Za-z0-9\-]{4,60}$/', (string)$fb)) continue;
-                $qb->execute([$fb, $yo['id'], $ahora]); $qd->execute([$fb]);
+                $qb->execute([$fb, $yo['id'], $ahora]); $qd->execute([$fb]); $db->prepare('DELETE FROM frap_datos WHERE folio = ?')->execute([$fb]);
             }
         }
         $borrado = $db->prepare('SELECT 1 FROM fraps_borrados WHERE folio = ?');
@@ -105,8 +105,38 @@ try {
         responder(['ok' => true, 'recibidos' => $n, 'perfil' => perfil_publico($yo)]);
     }
 
+    // ------------------------------------------------------------ FRAP completa (cada teléfono sube las suyas)
+    if ($accion === 'frap_subir') {
+        $folio = (string)($in['folio'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9\-]{4,60}$/', $folio)) falla('Folio no válido.');
+        if (!is_array($in['datos'] ?? null)) falla('Datos no válidos.');
+        $json = json_encode($in['datos'], JSON_UNESCAPED_UNICODE);
+        if (strlen($json) > 8000000) falla('La FRAP es demasiado grande.');
+        $esAdm = (int)$yo['admin'] === 1; $parcial = !empty($in['parcial']) ? 1 : 0;
+        $q = $db->prepare('SELECT 1 FROM fraps_borrados WHERE folio = ?'); $q->execute([$folio]);
+        if ($q->fetch()) responder(['ok' => true, 'borrada' => true]);
+        $q = $db->prepare('SELECT usuario_id FROM fraps WHERE folio = ?'); $q->execute([$folio]); $dueno = $q->fetchColumn();
+        if ($dueno !== false && (int)$dueno !== (int)$yo['id'] && !$esAdm) falla('Esa FRAP es de otra persona.', 403);
+        $q = $db->prepare('SELECT parcial, editado FROM frap_datos WHERE folio = ?'); $q->execute([$folio]); $ya = $q->fetch();
+        if ($ya && !$esAdm && ((int)$ya['editado'] === 1 || ((int)$ya['parcial'] === 0 && $parcial))) responder(['ok' => true, 'sin_cambios' => true]);
+        $db->prepare('INSERT INTO frap_datos (folio, datos, parcial, editado, actualizado) VALUES (?,?,?,?,?)
+            ON CONFLICT(folio) DO UPDATE SET datos=excluded.datos, parcial=excluded.parcial, editado=MAX(frap_datos.editado, excluded.editado), actualizado=excluded.actualizado')
+           ->execute([$folio, $json, $parcial, ($esAdm && !empty($in['editado_admin'])) ? 1 : 0, time()]);
+        responder(['ok' => true]);
+    }
+
     // ------------------------------------------------------------ solo administrador
     if (!(int)$yo['admin']) falla('Solo el administrador puede hacer esto.', 403);
+
+    if ($accion === 'frap_datos') {
+        $folio = (string)($in['folio'] ?? '');
+        $q = $db->prepare('SELECT d.datos, d.parcial, f.fecha, f.jefe, u.nombre AS capturo, u.usuario AS usuario FROM frap_datos d
+            LEFT JOIN fraps f ON f.folio = d.folio LEFT JOIN usuarios u ON u.id = f.usuario_id WHERE d.folio = ?');
+        $q->execute([$folio]); $r = $q->fetch();
+        if (!$r) falla('Esta FRAP todavía no llega completa al servidor. Se sube sola cuando el teléfono que la hizo abra la app actualizada con internet.', 404);
+        responder(['ok' => true, 'folio' => $folio, 'datos' => json_decode($r['datos'], true), 'parcial' => (bool)$r['parcial'],
+            'fecha' => $r['fecha'], 'capturo' => $r['capturo'], 'usuario' => $r['usuario'], 'jefe' => $r['jefe']]);
+    }
 
     if ($accion === 'usuarios') {
         $filas = $db->query("SELECT u.id, u.usuario, u.nombre, u.rol, u.admin, u.activo, u.creado,
@@ -189,6 +219,7 @@ try {
         if ($accion === 'frap_borrar') {
             $db->prepare('INSERT OR IGNORE INTO fraps_borrados (folio, por, cuando) VALUES (?,?,?)')->execute([$folio, $yo['id'], time()]);
             $db->prepare('DELETE FROM fraps WHERE folio = ?')->execute([$folio]);
+            $db->prepare('DELETE FROM frap_datos WHERE folio = ?')->execute([$folio]);
             responder(['ok' => true]);
         }
         $q = $db->prepare('SELECT * FROM fraps WHERE folio = ?'); $q->execute([$folio]); $f = $q->fetch();

@@ -1187,19 +1187,39 @@
     // SISTEMA FANTASMA DE GUARDADO (NO REQUIERE CLIC)
     async function iniciarEdicion() {
         const p = LocalApp.Perfil.get();
-        const f = await LocalApp.DB.get('fraps', EDITAR);
-        if (!p || !p.admin) { alert('Solo el administrador puede corregir una FRAP.'); location.href = 'historial.html#fraps'; return; }
-        if (!f || !f.datos) { alert('Esta FRAP se hizo con una versión anterior de la app y no guardó sus datos para corregirla. Solo se puede borrar o volver a capturar.'); location.href = 'historial.html#fraps'; return; }
+        const volver = new URLSearchParams(location.search).get('nube') ? 'control.html' : 'historial.html#fraps';
+        if (!p || !p.admin) { alert('Solo el administrador puede corregir una FRAP.'); location.href = volver; return; }
+        let f = await LocalApp.DB.get('fraps', EDITAR);
+        let parcial = !!(f && !f.datos);
+        if (!f || new URLSearchParams(location.search).get('nube')) {
+            // FRAP de otro teléfono: se baja del servidor de control
+            try {
+                const r = await LocalApp.Nube.llamar('frap_datos', { folio: EDITAR }, { timeout: 60000 });
+                parcial = r.parcial;
+                f = Object.assign(f || {}, {
+                    folio: EDITAR, fecha: r.fecha, paramedico: r.capturo || (f && f.paramedico) || '', usuario: r.usuario || null,
+                    paciente: (r.datos && r.datos.nombre_paciente) || 'No identificado', datos: parcial ? null : r.datos, datosParciales: parcial ? r.datos : null,
+                    remota: !(f && !f.remota), nube_datos: true
+                });
+                await LocalApp.DB.put('fraps', f);
+            } catch (err) {
+                if (!f) { alert(err.red ? 'Necesitas internet para abrir una FRAP de otro teléfono.' : err.message); location.href = volver; return; }
+            }
+        }
+        const datos = f.datos || f.datosParciales || LocalApp.datosParciales(f);
         saliendoSeguro = false;
-        cargarBorrador(f.datos);
+        cargarBorrador(datos);
+        if (parcial) {
+            document.getElementById('bannerEdicion').insertAdjacentHTML('beforeend', '<div class="mt-2"><i class="bi bi-info-circle"></i> Esta FRAP se hizo con una versión anterior de la app: solo se recuperaron los datos generales (paciente, tipo, unidad, dictamen). Completa lo que falte antes de guardar; su PDF original sigue en Telegram.</div>');
+        }
         try { pintarSemaforo(); } catch (e) {}
         try { OjosPupilas.repintar(); } catch (e) {}
         try { actualizarDestinoTraslado(); } catch (e) {}
         [['medico', padMedico], ['paciente', padPaciente], ['paramedico', padParamedico]].forEach(([n, pad]) => {
-            const v = f.datos['base64_firma_' + n];
+            const v = datos['base64_firma_' + n];
             if (v && pad && pad.fromDataURL) pad.fromDataURL(v);
         });
-        if (!f.datos['base64_mapa_lesiones']) {
+        if (!datos['base64_mapa_lesiones']) {
             const img = new Image(); img.src = 'silueta.png';
             img.onload = () => ctxTrauma.drawImage(img, 0, 0, canvasTrauma.width, canvasTrauma.height);
         }
@@ -1583,7 +1603,7 @@
         } else {
             alert(EDITAR ? '✅ Corrección guardada y enviada a Telegram.' : '✅ FRAP enviada con éxito.');
         }
-        window.location.href = EDITAR ? 'historial.html#fraps' : 'dashboard.html';
+        window.location.href = EDITAR ? (new URLSearchParams(location.search).get('nube') ? 'control.html' : 'historial.html#fraps') : 'dashboard.html';
     });
 
     iniciarListenersDeRed();

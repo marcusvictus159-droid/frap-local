@@ -1,0 +1,39 @@
+AVISO DE PRIVACIDAD INTEGRAL — BORRADOR (revisar con un abogado antes de publicarlo)
+==================================================================================
+[Razón social de STEAP Paramédicos], con domicilio en [domicilio completo], es responsable
+del tratamiento de los datos personales que se recaban en la atención prehospitalaria.
+
+DATOS QUE SE RECABAN
+- Identificación: nombre, edad, sexo, domicilio y teléfono del paciente o de su contacto.
+- Datos sensibles de salud: motivo de atención, antecedentes, signos vitales, valoración,
+  procedimientos, medicamentos aplicados, lesiones, y firmas del paciente o testigo.
+- Ubicación del servicio.
+
+FINALIDADES
+1. Brindar la atención prehospitalaria y el traslado.
+2. Integrar y resguardar el Formato de Registro de Atención Prehospitalaria (FRAP),
+   conforme a la normatividad sanitaria aplicable (NOM-034-SSA3-2013 y NOM-004-SSA3-2012).
+3. Entregar la información clínica a la unidad médica que recibe al paciente.
+4. Supervisión, corrección y control de calidad de los registros por la coordinación.
+5. Estadística interna sin identificar al paciente.
+
+CONSENTIMIENTO PARA DATOS SENSIBLES
+Los datos de salud se tratan para la atención médica. Cuando la urgencia impida obtener el
+consentimiento, se tratarán conforme a las excepciones del art. 10 de la LFPDPPP.
+
+TRANSFERENCIAS
+A la institución de salud receptora y a autoridades competentes cuando la ley lo exija.
+No se venden ni se comparten con fines comerciales.
+
+RESGUARDO
+La información se guarda en los dispositivos del personal y en un servidor con acceso
+restringido por usuario y contraseña; solo la coordinación puede consultar el FRAP completo.
+
+DERECHOS ARCO
+Para acceder, rectificar, cancelar u oponerse al tratamiento de sus datos, escriba a
+[correo de contacto] indicando su nombre, el folio o fecha del servicio y su solicitud.
+Respuesta en un máximo de 20 días hábiles.
+
+CAMBIOS
+Cualquier cambio a este aviso se publicará en [sitio web o medio].
+Última actualización: [fecha].

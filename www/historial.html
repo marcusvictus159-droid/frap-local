@@ -116,13 +116,14 @@
         async function pintarFraps() {
             const lista = (await DB.all('fraps')).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
             const esAdmin = !!((LocalApp.Perfil.get() || {}).admin);
+            const lista0 = lista; lista.splice(0, lista.length, ...lista0.filter(f => !f.remota || f.editado_admin));
             $('listaFraps').innerHTML = lista.length ? lista.map(f =>
                 '<div class="item"><div class="d-flex justify-content-between align-items-start"><div><b>' + esc(f.folio) + '</b><div class="small text-muted">' + fmt(f.fecha) + ' · ' + esc(f.paciente) +
                 (f.resolucion ? ' · ' + esc(f.resolucion) : '') + '</div></div>' +
                 (f.enviado ? '<span class="badge text-bg-success">Enviada</span>' : '<span class="badge text-bg-warning">Pendiente</span>') + '</div>' +
                 '<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-outline-secondary btn-sm flex-fill" data-pdf="' + esc(f.folio) + '"><i class="bi bi-file-earmark-pdf"></i> PDF</button>' +
                 '<button type="button" class="btn btn-outline-danger btn-sm flex-fill" data-reenviar="' + esc(f.folio) + '"><i class="bi bi-telegram"></i> Reenviar</button></div>' +
-                (esAdmin ? '<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-outline-warning btn-sm flex-fill" data-editar="' + esc(f.folio) + '"' + (f.datos ? '' : ' disabled title="Hecha con una versión anterior"') + '><i class="bi bi-pencil-square"></i> Corregir</button>' +
+                (esAdmin ? '<div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-outline-warning btn-sm flex-fill" data-editar="' + esc(f.folio) + '"><i class="bi bi-pencil-square"></i> Corregir</button>' +
                 '<button type="button" class="btn btn-outline-danger btn-sm flex-fill" data-borrar="' + esc(f.folio) + '"><i class="bi bi-trash"></i> Borrar</button></div>' : '') +
                 (f.editado_en ? '<div class="small text-warning mt-1"><i class="bi bi-pencil"></i> Corregida ' + fmt(f.editado_en) + '</div>' : '') + '</div>'
             ).join('') : vacio('Aún no hay FRAP en este teléfono.');
