@@ -96,6 +96,10 @@
 
 <div class="container mb-5" style="max-width: 600px; margin: auto;">
     <div class="card p-4">
+        <div id="bannerEdicion" class="alert alert-warning border-0 small" style="display:none;">
+            <i class="bi bi-pencil-square"></i> <b>Corrigiendo la FRAP <span id="folioEdicion"></span></b>. Al guardar se rehace el PDF con el mismo folio y se envía a Telegram como corregida.
+            <a href="historial.html#fraps" class="alert-link d-block mt-1">Cancelar sin guardar</a>
+        </div>
         <form id="frapForm">
             
             <!-- PASO 1 -->
@@ -1089,6 +1093,7 @@
     }
 
     let padMedico, padPaciente, padParamedico, padFirmaModal;
+    const EDITAR = new URLSearchParams(location.search).get('editar');
     let destinoFirmaActual = '';
     let mapaModificado = false;
     const canvasTrauma = document.getElementById('mapaTrauma');
@@ -1154,7 +1159,7 @@
         document.getElementById('frapForm').addEventListener('change', autoGuardarFantasma);
         document.getElementById('frapForm').addEventListener('input', autoGuardarFantasma);
 
-        let borradorGuardado = localStorage.getItem('frap_borrador');
+        let borradorGuardado = EDITAR ? null : localStorage.getItem('frap_borrador');
         let cargarBorradorConfirmado = false;
 
         if (borradorGuardado) {
@@ -1167,7 +1172,8 @@
         }
 
         let datosBorrador = borradorGuardado ? JSON.parse(borradorGuardado) : {};
-        if (!cargarBorradorConfirmado || !datosBorrador['base64_mapa_lesiones']) {
+        if (EDITAR) iniciarEdicion();
+        else if (!cargarBorradorConfirmado || !datosBorrador['base64_mapa_lesiones']) {
             const imgSilueta = new Image();
             imgSilueta.src = 'silueta.png';
             imgSilueta.onload = function() {
@@ -1179,7 +1185,36 @@
     });
 
     // SISTEMA FANTASMA DE GUARDADO (NO REQUIERE CLIC)
+    async function iniciarEdicion() {
+        const p = LocalApp.Perfil.get();
+        const f = await LocalApp.DB.get('fraps', EDITAR);
+        if (!p || !p.admin) { alert('Solo el administrador puede corregir una FRAP.'); location.href = 'historial.html#fraps'; return; }
+        if (!f || !f.datos) { alert('Esta FRAP se hizo con una versión anterior de la app y no guardó sus datos para corregirla. Solo se puede borrar o volver a capturar.'); location.href = 'historial.html#fraps'; return; }
+        saliendoSeguro = false;
+        cargarBorrador(f.datos);
+        try { pintarSemaforo(); } catch (e) {}
+        try { OjosPupilas.repintar(); } catch (e) {}
+        try { actualizarDestinoTraslado(); } catch (e) {}
+        [['medico', padMedico], ['paciente', padPaciente], ['paramedico', padParamedico]].forEach(([n, pad]) => {
+            const v = f.datos['base64_firma_' + n];
+            if (v && pad && pad.fromDataURL) pad.fromDataURL(v);
+        });
+        if (!f.datos['base64_mapa_lesiones']) {
+            const img = new Image(); img.src = 'silueta.png';
+            img.onload = () => ctxTrauma.drawImage(img, 0, 0, canvasTrauma.width, canvasTrauma.height);
+        }
+        document.getElementById('campoFolio').value = f.folio;
+        document.getElementById('avisoFolioOffline').style.display = 'none';
+        let h = document.createElement('input'); h.type = 'hidden'; h.name = 'editando'; h.value = '1';
+        document.getElementById('frapForm').appendChild(h);
+        document.getElementById('folioEdicion').textContent = f.folio;
+        document.getElementById('bannerEdicion').style.display = 'block';
+        const btn = document.querySelector('#frapForm button[type="submit"]');
+        if (btn) btn.innerHTML = '<i class="bi bi-check2-circle"></i> Guardar corrección';
+    }
+
     function autoGuardarFantasma() {
+        if (EDITAR) return;   // una corrección no se guarda como borrador
         let formData = new FormData(document.getElementById('frapForm'));
         let borrador = {};
         for (let [key, value] of formData.entries()) {
@@ -1546,9 +1581,9 @@
         if (quedanPendientes > 0) {
             alert('⚠️ Sin conexión por ahora. La FRAP quedó guardada de forma segura en el teléfono y se enviará sola en cuanto regrese la señal (no cierres la app hasta ver la confirmación).');
         } else {
-            alert('✅ FRAP enviada con éxito.');
+            alert(EDITAR ? '✅ Corrección guardada y enviada a Telegram.' : '✅ FRAP enviada con éxito.');
         }
-        window.location.href = 'dashboard.html';
+        window.location.href = EDITAR ? 'historial.html#fraps' : 'dashboard.html';
     });
 
     iniciarListenersDeRed();
@@ -1561,6 +1596,10 @@
     // reemplaza por el folio real justo antes de enviar la FRAP, ya con señal.
     async function cargarDatosFolio() {
         const cacheKey = 'ultimo_folio_cache';
+        if (new URLSearchParams(location.search).get('editar')) {
+            try { const c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c) document.getElementById('campoJefe').value = 'Jefe: ' + c.nombre_paramedico; } catch (e) {}
+            return;
+        }
         try {
             const resp = await fetch(API_BASE + '/api/folio.php', { credentials: 'include' });
             if (!resp.ok) throw new Error('sin sesión o sin red');

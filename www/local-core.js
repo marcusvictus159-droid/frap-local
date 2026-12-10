@@ -501,6 +501,11 @@
         }
         const fraps = await DB.all('fraps');
         let folio = d.folio;
+        // Corrección de una FRAP existente (solo administrador): se conserva el folio.
+        const original = d.editando === '1' ? fraps.find(f => f.folio === folio) : null;
+        if (d.editando === '1' && (!original || !p.admin)) return jsonResp({ success: false, error: 'Solo el administrador puede corregir una FRAP de este teléfono.' }, 403);
+        delete d.editando;
+        if (original) { /* se queda el mismo folio */ } else
         // Si el folio ya existe (dos formularios abiertos a la vez) o viene como
         // marcador viejo "PENDIENTE-...", se asigna el siguiente libre.
         if (!folio || String(folio).startsWith('PENDIENTE-') || fraps.some(f => f.folio === folio)) {
@@ -510,19 +515,23 @@
         const ahora = new Date();
         try {
             await asegurarPdf();
-            const bytes = await window.FrapPdf.generar(d, { perfil: p, fecha: ahora });
+            const fechaDoc = original ? (parseLocal(original.fecha) || ahora) : ahora;
+            const autor = original ? Object.assign({}, p, { nombre: original.paramedico || p.nombre }) : p;
+            const bytes = await window.FrapPdf.generar(d, { perfil: autor, fecha: fechaDoc });
             const pdf = new Blob([bytes], { type: 'application/pdf' });
             await DB.put('fraps', {
-                folio, fecha: fechaLocalStr(ahora), paramedico: p.nombre, paciente: d.nombre_paciente || 'No identificado',
+                folio, fecha: original ? original.fecha : fechaLocalStr(ahora), paramedico: original ? original.paramedico : p.nombre, paciente: d.nombre_paciente || 'No identificado',
                 edad: d.edad || '', genero: d.genero || '', tipo_servicio: d.tipo_servicio || '', resolucion: d.resolucion_final || '',
                 hospital: d.resolucion_final === 'Traslado a Domicilio' ? ('Domicilio: ' + (d.domicilio_destino || '')) : (d.hospital_receptor || ''), pdf, enviado: false,
                 unidad: d.vehiculo_traslado || '', triage: d.triage_final || '', jefe: (d.jefe_manual || '').trim() || p.nombre,
-                usuario: p.usuario || null
+                usuario: original ? (original.usuario || null) : (p.usuario || null), datos: d,
+                editado_admin: original ? true : undefined, editado_en: original ? fechaLocalStr(ahora) : undefined
             });
             reservarFolio(folio);
+            if (original) { for (const it of await DB.all('outbox')) { if (it.frap === folio) await DB.del('outbox', it.id); } }
             await Outbox.agregar({
                 tipo: 'doc', blob: pdf, nombre: folio + '.pdf', frap: folio,
-                caption: '🚨 ' + b('FRAP REGISTRADA') + ' 🚨\n\n📄 ' + b('Folio:') + ' ' + esc(folio) + '\n🚑 ' + b('Jefe de Servicio:') + ' ' + esc((d.jefe_manual || '').trim() || p.nombre) +
+                caption: (original ? '✏️ ' + b('FRAP CORREGIDA POR EL ADMINISTRADOR') + ' ✏️\n(reemplaza al PDF anterior con el mismo folio)' : '🚨 ' + b('FRAP REGISTRADA') + ' 🚨') + '\n\n📄 ' + b('Folio:') + ' ' + esc(folio) + '\n🚑 ' + b('Jefe de Servicio:') + ' ' + esc((d.jefe_manual || '').trim() || p.nombre) +
                     '\n👤 ' + b('Paciente:') + ' ' + esc(d.nombre_paciente || 'No identificado') + '\n⚖️ ' + b('Dictamen:') + ' ' + esc(d.resolucion_final || '') +
                     (d.resolucion_final === 'Traslado a Domicilio' && d.domicilio_destino ? '\n🏠 ' + b('Destino:') + ' ' + esc(d.domicilio_destino) : '') + (d.eval_pupilas ? '\n👁 ' + b('Pupilas:') + ' ' + esc(d.eval_pupilas) : '') +
                     (d.servicio_lat && d.servicio_lng ? '\n📍 ' + b('Ubicación:') + ' ' + esc(d.servicio_lat + ', ' + d.servicio_lng) + (d.servicio_precision ? ' (±' + esc(d.servicio_precision) + ' m)' : '') +
@@ -630,7 +639,8 @@
             enCurso = (async () => {
                 // Solo lo de este usuario (si el teléfono lo comparten varias personas)
                 const mio = (x) => x.usuario ? x.usuario === p.usuario : x.paramedico === p.nombre;
-                const fraps = (await DB.all('fraps')).filter(mio).map(f => ({
+                const fraps = (await DB.all('fraps')).filter(f => mio(f) || (p.admin && f.editado_admin)).map(f => ({
+                    editado_admin: !!(p.admin && f.editado_admin),
                     folio: f.folio, fecha: f.fecha, tipo: f.tipo_servicio || '', dictamen: f.resolucion || '', hospital: f.hospital || '',
                     unidad: f.unidad || '', triage: f.triage || '', jefe: f.jefe || f.paramedico || ''
                 }));
@@ -639,7 +649,9 @@
                     folio: s.folio_servicio, salida: s.fecha_salida, llegada: s.fecha_llegada, unidad: s.unidad || '', tipo: s.tipo_servicio || '',
                     estado: s.estado || '', hospital: s.hospital_traslado || '', jefe: s.jefe_servicio || ''
                 }));
-                const j = await llamar('sync', { fraps: fraps, guardias: guardias, servicios: servicios });
+                let borrados = []; try { borrados = JSON.parse(localStorage.getItem('fraps_borrados') || '[]'); } catch (e) {}
+                const j = await llamar('sync', { fraps: fraps, guardias: guardias, servicios: servicios, borrados: p.admin ? borrados : [] });
+                if (p.admin && borrados.length) localStorage.removeItem('fraps_borrados');
                 const act = Perfil.get();
                 if (act && j.perfil) { act.admin = !!j.perfil.admin; act.rol = j.perfil.rol || act.rol; localStorage.setItem('perfil', JSON.stringify(act)); }
                 guardarClaveMapa(j.perfil);
@@ -651,6 +663,18 @@
         if (typeof window !== 'undefined') window.addEventListener('online', () => sincronizar());
         return { url, llamar, login, sincronizar, revocar, conectado: () => !!((Perfil.get() || {}).token), esAdmin: () => !!((Perfil.get() || {}).admin) };
     })();
+
+    // Borra una FRAP de este teléfono (solo administrador) y la quita también de los reportes del servidor.
+    async function borrarFrap(folio) {
+        const p = Perfil.get();
+        if (!p || !p.admin) throw new Error('Solo el administrador puede borrar FRAP.');
+        await DB.del('fraps', folio);
+        for (const it of await DB.all('outbox')) { if (it.frap === folio) await DB.del('outbox', it.id); }
+        let l = []; try { l = JSON.parse(localStorage.getItem('fraps_borrados') || '[]'); } catch (e) {}
+        if (l.indexOf(folio) < 0) l.push(folio);
+        localStorage.setItem('fraps_borrados', JSON.stringify(l));
+        Nube.sincronizar();
+    }
 
     // Importa un respaldo exportado desde Ajustes, sin duplicar lo que ya existe.
     async function importarRespaldo(datos) {
@@ -723,5 +747,5 @@
         return 'descargado';
     }
 
-    window.LocalApp = { Perfil, DB, TG, TgError, Outbox, esc, fechaLocalStr, parseLocal, horasMin, exportarRespaldo, importarRespaldo, Nube, entregarArchivo, META_HORAS_MES };
+    window.LocalApp = { Perfil, DB, TG, TgError, Outbox, esc, fechaLocalStr, parseLocal, horasMin, exportarRespaldo, importarRespaldo, borrarFrap, Nube, entregarArchivo, META_HORAS_MES };
 })();

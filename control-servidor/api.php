@@ -56,10 +56,28 @@ try {
         $db->beginTransaction();
         $qf = $db->prepare('INSERT INTO fraps (folio, usuario_id, jefe, fecha, tipo, categoria, dictamen, hospital, unidad, triage, recibido) VALUES (?,?,?,?,?,?,?,?,?,?,?)
             ON CONFLICT(folio) DO UPDATE SET jefe=excluded.jefe, fecha=excluded.fecha, tipo=excluded.tipo, categoria=excluded.categoria, dictamen=excluded.dictamen,
-            hospital=excluded.hospital, unidad=excluded.unidad, triage=excluded.triage, recibido=excluded.recibido WHERE fraps.usuario_id = excluded.usuario_id');
+            hospital=excluded.hospital, unidad=excluded.unidad, triage=excluded.triage, recibido=excluded.recibido WHERE fraps.usuario_id = excluded.usuario_id AND COALESCE(fraps.editado, 0) = 0');
+        // Lo que el administrador corrigió o borró manda sobre lo que mande cualquier teléfono.
+        $esAdmin = (int)$yo['admin'] === 1;
+        if ($esAdmin) {
+            $qb = $db->prepare('INSERT OR IGNORE INTO fraps_borrados (folio, por, cuando) VALUES (?,?,?)');
+            $qd = $db->prepare('DELETE FROM fraps WHERE folio = ?');
+            foreach (array_slice((array)($in['borrados'] ?? []), 0, 500) as $fb) {
+                if (!preg_match('/^[A-Za-z0-9\-]{4,60}$/', (string)$fb)) continue;
+                $qb->execute([$fb, $yo['id'], $ahora]); $qd->execute([$fb]);
+            }
+        }
+        $borrado = $db->prepare('SELECT 1 FROM fraps_borrados WHERE folio = ?');
+        $qfAdmin = $db->prepare('UPDATE fraps SET jefe=?, fecha=?, tipo=?, categoria=?, dictamen=?, hospital=?, unidad=?, triage=?, recibido=?, editado=1 WHERE folio=?');
         foreach (array_slice((array)($in['fraps'] ?? []), 0, 3000) as $f) {
             if (!is_array($f) || !($fecha = fecha_ok($f['fecha'] ?? '')) || !preg_match('/^[A-Za-z0-9\-]{4,60}$/', (string)($f['folio'] ?? ''))) continue;
             $tipo = txt($f['tipo'] ?? '', 40);
+            $borrado->execute([$f['folio']]); if ($borrado->fetch()) continue;
+            if ($esAdmin && !empty($f['editado_admin'])) {
+                $qfAdmin->execute([txt($f['jefe'] ?? '', 80), $fecha, $tipo, categoria($tipo), txt($f['dictamen'] ?? '', 60), txt($f['hospital'] ?? '', 120),
+                    txt($f['unidad'] ?? '', 20), txt($f['triage'] ?? '', 20), $ahora, $f['folio']]);
+                if ($qfAdmin->rowCount()) { $n['fraps']++; continue; }
+            }
             $qf->execute([$f['folio'], $yo['id'], txt($f['jefe'] ?? '', 80), $fecha, $tipo, categoria($tipo), txt($f['dictamen'] ?? '', 60),
                 txt($f['hospital'] ?? '', 120), txt($f['unidad'] ?? '', 20), txt($f['triage'] ?? '', 20), $ahora]);
             $n['fraps']++;
@@ -163,6 +181,25 @@ try {
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="reporte_' . $tipo . '_' . $desde . '.pdf"');
         echo $pdf; exit;
+    }
+
+    if ($accion === 'frap_editar' || $accion === 'frap_borrar') {
+        $folio = (string)($in['folio'] ?? '');
+        if (!preg_match('/^[A-Za-z0-9\-]{4,60}$/', $folio)) falla('Folio no válido.');
+        if ($accion === 'frap_borrar') {
+            $db->prepare('INSERT OR IGNORE INTO fraps_borrados (folio, por, cuando) VALUES (?,?,?)')->execute([$folio, $yo['id'], time()]);
+            $db->prepare('DELETE FROM fraps WHERE folio = ?')->execute([$folio]);
+            responder(['ok' => true]);
+        }
+        $q = $db->prepare('SELECT * FROM fraps WHERE folio = ?'); $q->execute([$folio]); $f = $q->fetch();
+        if (!$f) falla('Esa FRAP no existe.', 404);
+        $tipo = txt($in['tipo'] ?? $f['tipo'], 40);
+        $fecha = isset($in['fecha']) ? fecha_ok(str_replace('T', ' ', (string)$in['fecha'])) : $f['fecha'];
+        if (!$fecha) falla('Fecha no válida.');
+        $db->prepare('UPDATE fraps SET jefe=?, fecha=?, tipo=?, categoria=?, dictamen=?, unidad=?, triage=?, editado=1 WHERE folio=?')
+           ->execute([txt($in['jefe'] ?? $f['jefe'], 80), $fecha, $tipo, categoria($tipo), txt($in['dictamen'] ?? $f['dictamen'], 60),
+               txt($in['unidad'] ?? $f['unidad'], 20), txt($in['triage'] ?? $f['triage'], 20), $folio]);
+        responder(['ok' => true]);
     }
 
     if ($accion === 'telegram_activar') {
